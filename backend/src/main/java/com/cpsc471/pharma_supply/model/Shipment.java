@@ -1,5 +1,7 @@
 package com.cpsc471.pharma_supply.model;
 
+import com.cpsc471.pharma_supply.enums.Status;
+
 import java.time.LocalDateTime;
 
 public class Shipment {
@@ -7,7 +9,7 @@ public class Shipment {
     private Long shipmentId;
     private Long senderFacilityId;
     private Long receiverFacilityId;
-    private String shipmentStatus;
+    private Status status;
     private LocalDateTime shipTimestamp;
     private LocalDateTime receiveTimestamp;
     private String senderName;
@@ -40,13 +42,15 @@ public class Shipment {
         this.receiverFacilityId = receiverFacilityId;
     }
 
-    public String getShipmentStatus() {
-        return shipmentStatus;
+    public Status getShipmentStatus() {
+        return status;
     }
 
-    public void setShipmentStatus(String shipmentStatus) {
-        this.shipmentStatus = shipmentStatus;
+    public void setShipmentStatus(Status status) {
+        this.status =  status;
     }
+
+
 
     public LocalDateTime getShipTimestamp() {
         return shipTimestamp;

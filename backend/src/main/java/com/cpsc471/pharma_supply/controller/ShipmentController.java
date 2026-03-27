@@ -1,18 +1,15 @@
 package com.cpsc471.pharma_supply.controller;
 
+import com.cpsc471.pharma_supply.enums.Status;
 import com.cpsc471.pharma_supply.model.Shipment;
 import com.cpsc471.pharma_supply.service.ShipmentService;
-import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.http.HttpResponse;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api")
@@ -34,6 +31,12 @@ public class ShipmentController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
 
+    }
+
+    @GetMapping("/shipments/status/{status}")
+    public ResponseEntity<List<Shipment>>getShipmentByStatus(@PathVariable("status")Status status) {
+        List<Shipment> shipments = service.getShipmentByStatus(status);
+        return ResponseEntity.ok(shipments);
     }
 
     @PostMapping(path = "/shipments",
