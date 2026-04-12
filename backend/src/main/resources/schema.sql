@@ -1,7 +1,10 @@
+<<<<<<< HEAD
 -- Cleaned schema.sql for Spring Boot initialization
 -- NOTE: Removed database-level commands (DROP DATABASE / CREATE DATABASE / \c)
 -- Use lowercase unquoted identifiers so Postgres resolves names predictably
 
+=======
+>>>>>>> 4171f6f (schema updates)
 -- Drop types and tables in safe order so schema.sql can be re-run
 DROP TABLE IF EXISTS creates CASCADE;
 DROP TABLE IF EXISTS writes CASCADE;
@@ -144,6 +147,187 @@ CREATE TABLE shipment_item (
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+<<<<<<< HEAD
 
 
 -- End of schema
+=======
+CREATE TABLE role (
+    roleid SERIAL NOT NULL,
+    rolename VARCHAR(100) NOT NULL,
+    PRIMARY KEY (roleid)
+);
+
+CREATE TABLE permission (
+    permissionid SERIAL NOT NULL,
+    permissionname VARCHAR(100) NOT NULL,
+    PRIMARY KEY (permissionid)
+);
+
+CREATE TABLE grants (
+    roleid INT NOT NULL,
+    permissionid INT NOT NULL,
+    PRIMARY KEY (roleid, permissionid),
+    FOREIGN KEY (roleid) REFERENCES role(roleid)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (permissionid) REFERENCES permission(permissionid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE user_account (
+    userid SERIAL NOT NULL,
+    roleid INT NOT NULL,
+    facilityid INT NOT NULL,
+    fullname VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    passwordhash VARCHAR(255) NOT NULL,
+    accountstatus VARCHAR(50) NOT NULL,
+    PRIMARY KEY (userid),
+    FOREIGN KEY (roleid) REFERENCES role(roleid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (facilityid) REFERENCES facility(facilityid)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE pharmacist (
+    userid INT NOT NULL,
+    PRIMARY KEY (userid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE auditor (
+    userid INT NOT NULL,
+    PRIMARY KEY (userid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE warehouse_mgr (
+    userid INT NOT NULL,
+    PRIMARY KEY (userid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE audit_log (
+    logid SERIAL NOT NULL,
+    userid INT NOT NULL,
+    timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actiontype VARCHAR(100) NOT NULL,
+    objecttype VARCHAR(100) NOT NULL,
+    objectid VARCHAR(100) NOT NULL,
+    PRIMARY KEY (logid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE inventory_record (
+    storagelocation VARCHAR(255) NOT NULL,
+    drugid INT NOT NULL,
+    batchno VARCHAR(100) NOT NULL,
+    actualqty INT NOT NULL CHECK (actualqty >= 0),
+    lastcounttimestamp TIMESTAMP,
+    expectedqty INT NOT NULL CHECK (expectedqty >= 0),
+    PRIMARY KEY (storagelocation, drugid, batchno),
+    FOREIGN KEY (batchno, drugid) REFERENCES drug_batch(batchno, drugid)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE discrepancy_report (
+    reportid SERIAL NOT NULL,
+    facilityid INT NOT NULL,
+    drugid INT NOT NULL,
+    batchno VARCHAR(100) NOT NULL,
+    shipmentid INT,
+    discrepancytype VARCHAR(100) NOT NULL,
+    severitylevel VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    createdtimestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (reportid),
+    FOREIGN KEY (facilityid) REFERENCES facility(facilityid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (batchno, drugid) REFERENCES drug_batch(batchno, drugid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (shipmentid) REFERENCES shipment(shipmentid)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE receives (
+    facilityid INT NOT NULL,
+    shipmentid INT NOT NULL,
+    PRIMARY KEY (facilityid, shipmentid),
+    FOREIGN KEY (facilityid) REFERENCES facility(facilityid)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (shipmentid) REFERENCES shipment(shipmentid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE sends (
+    facilityid INT NOT NULL,
+    shipmentid INT NOT NULL,
+    PRIMARY KEY (facilityid, shipmentid),
+    FOREIGN KEY (facilityid) REFERENCES facility(facilityid)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (shipmentid) REFERENCES shipment(shipmentid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE maintains (
+    facilityid INT NOT NULL,
+    storagelocation VARCHAR(255) NOT NULL,
+    drugid INT NOT NULL,
+    batchno VARCHAR(100) NOT NULL,
+    PRIMARY KEY (facilityid, storagelocation, drugid, batchno),
+    FOREIGN KEY (facilityid) REFERENCES facility(facilityid)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (storagelocation, drugid, batchno)
+        REFERENCES inventory_record(storagelocation, drugid, batchno)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE tracks (
+    batchno VARCHAR(100) NOT NULL,
+    drugid INT NOT NULL,
+    storagelocation VARCHAR(255) NOT NULL,
+    PRIMARY KEY (batchno, drugid, storagelocation),
+    FOREIGN KEY (batchno, drugid) REFERENCES drug_batch(batchno, drugid)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (storagelocation, drugid, batchno)
+        REFERENCES inventory_record(storagelocation, drugid, batchno)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE creates (
+    userid INT NOT NULL,
+    reportid INT NOT NULL,
+    PRIMARY KEY (userid, reportid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (reportid) REFERENCES discrepancy_report(reportid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE writes (
+    userid INT NOT NULL,
+    logid INT NOT NULL,
+    PRIMARY KEY (userid, logid),
+    FOREIGN KEY (userid) REFERENCES user_account(userid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (logid) REFERENCES audit_log(logid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE produces (
+    facilityid INT NOT NULL,
+    batchno VARCHAR(100) NOT NULL,
+    drugid INT NOT NULL,
+    PRIMARY KEY (facilityid, batchno, drugid),
+    FOREIGN KEY (facilityid) REFERENCES manufacturing_site(facilityid)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (batchno, drugid) REFERENCES drug_batch(batchno, drugid)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- End of schema
+>>>>>>> 4171f6f (schema updates)
