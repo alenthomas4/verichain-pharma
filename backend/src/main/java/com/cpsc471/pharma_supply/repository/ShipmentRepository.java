@@ -65,6 +65,12 @@ public class ShipmentRepository {
          );
      }
 
+     // new: delete shipment by id
+     public void deleteById(Long id) {
+         String sql = "DELETE FROM shipment WHERE shipmentid = ?";
+         template.update(sql, id);
+     }
+
 
 
     private Shipment mapRow(ResultSet rs, int rowNum) throws SQLException {

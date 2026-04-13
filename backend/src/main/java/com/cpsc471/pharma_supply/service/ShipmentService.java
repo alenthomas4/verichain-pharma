@@ -32,4 +32,13 @@ public class ShipmentService {
       repo.save(s);
     }
 
+    // new: delete shipment by id
+    public boolean deleteShipment(Long id) {
+        Optional<Shipment> maybe = repo.findById(id);
+        if (maybe.isPresent()) {
+            repo.deleteById(id);
+            return true;
+        }
+        return false;
+    }
 }
