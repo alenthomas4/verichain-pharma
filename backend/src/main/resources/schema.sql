@@ -1,10 +1,7 @@
-<<<<<<< HEAD
 -- Cleaned schema.sql for Spring Boot initialization
 -- NOTE: Removed database-level commands (DROP DATABASE / CREATE DATABASE / \c)
 -- Use lowercase unquoted identifiers so Postgres resolves names predictably
 
-=======
->>>>>>> 4171f6f (schema updates)
 -- Drop types and tables in safe order so schema.sql can be re-run
 DROP TABLE IF EXISTS creates CASCADE;
 DROP TABLE IF EXISTS writes CASCADE;
@@ -147,11 +144,6 @@ CREATE TABLE shipment_item (
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-<<<<<<< HEAD
-
-
--- End of schema
-=======
 CREATE TABLE role (
     roleid SERIAL NOT NULL,
     rolename VARCHAR(100) NOT NULL,
@@ -330,4 +322,3 @@ CREATE TABLE produces (
 );
 
 -- End of schema
->>>>>>> 4171f6f (schema updates)
