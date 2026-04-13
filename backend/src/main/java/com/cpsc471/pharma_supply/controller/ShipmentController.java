@@ -16,6 +16,7 @@ import java.util.List;
 public class ShipmentController {
 
     @Autowired
+
     private ShipmentService service;
 
     @GetMapping("/shipments")
