@@ -22,36 +22,36 @@ public class DrugBatchRepository {
     }
 
     public List<DrugBatch> findByDrugId(Long drugId) {
-        String sql = "SELECT * FROM drug_batch WHERE drug_id = ?";
+        String sql = "SELECT * FROM drug_batch WHERE drugid = ?";
         return template.query(sql, this::mapRow, drugId);
     }
 
     public Optional<DrugBatch> findByBatchNoAndDrugId(String batchNo, Long drugId) {
-        String sql = "SELECT * FROM drug_batch WHERE batch_no = ? AND drug_id = ?";
+        String sql = "SELECT * FROM drug_batch WHERE batchno = ? AND drugid = ?";
         List<DrugBatch> results = template.query(sql, this::mapRow, batchNo, drugId);
         return results.stream().findFirst();
     }
 
     public void save(DrugBatch b) {
         String sql = """
-                INSERT INTO drug_batch (batch_no, drug_id, expiry_date, initial_qty_produced, manufacture_date)
+                INSERT INTO drug_batch (batchno, drugid, expirydate, initialqtyproduced, manufacturedate)
                 VALUES (?, ?, ?, ?, ?)
                 """;
         template.update(sql, b.getBatchNo(), b.getDrugId(), b.getExpiryDate(), b.getInitialQtyProduced(), b.getManufactureDate());
     }
 
     public void deleteByBatchNoAndDrugId(String batchNo, Long drugId) {
-        String sql = "DELETE FROM drug_batch WHERE batch_no = ? AND drug_id = ?";
+        String sql = "DELETE FROM drug_batch WHERE batchno = ? AND drugid = ?";
         template.update(sql, batchNo, drugId);
     }
 
     private DrugBatch mapRow(ResultSet rs, int rowNum) throws SQLException {
         DrugBatch b = new DrugBatch();
-        b.setBatchNo(rs.getString("batch_no"));
-        b.setDrugId(rs.getLong("drug_id"));
-        b.setExpiryDate(rs.getDate("expiry_date").toLocalDate());
-        b.setInitialQtyProduced(rs.getInt("initial_qty_produced"));
-        b.setManufactureDate(rs.getDate("manufacture_date").toLocalDate());
+        b.setBatchNo(rs.getString("batchno"));
+        b.setDrugId(rs.getLong("drugid"));
+        b.setExpiryDate(rs.getDate("expirydate").toLocalDate());
+        b.setInitialQtyProduced(rs.getInt("initialqtyproduced"));
+        b.setManufactureDate(rs.getDate("manufacturedate").toLocalDate());
         return b;
     }
 }

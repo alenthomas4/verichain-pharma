@@ -174,3 +174,14 @@ VALUES
     (1, 1),
     (2, 2),
     (3, 3);
+
+-- Reset sequences to max seeded ID so auto-increment doesn't collide
+SELECT setval('pharmaceutical_company_companyid_seq', (SELECT MAX(companyid) FROM pharmaceutical_company));
+SELECT setval('facility_facilityid_seq', (SELECT MAX(facilityid) FROM facility));
+SELECT setval('drug_drugid_seq', (SELECT MAX(drugid) FROM drug));
+SELECT setval('shipment_shipmentid_seq', (SELECT MAX(shipmentid) FROM shipment));
+SELECT setval('role_roleid_seq', (SELECT MAX(roleid) FROM role));
+SELECT setval('permission_permissionid_seq', (SELECT MAX(permissionid) FROM permission));
+SELECT setval('user_account_userid_seq', (SELECT MAX(userid) FROM user_account));
+SELECT setval('audit_log_logid_seq', (SELECT MAX(logid) FROM audit_log));
+SELECT setval('discrepancy_report_reportid_seq', (SELECT MAX(reportid) FROM discrepancy_report));
