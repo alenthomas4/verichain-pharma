@@ -2,8 +2,8 @@ services:
   db:
     image: postgres:15
     environment:
-      POSTGRES_DB: cpsc471
-      POSTGRES_USER: user
+      POSTGRES_DB: verichain
+      POSTGRES_USER: alenthomas
       POSTGRES_PASSWORD: password
     ports:
       - "5432:5432"
@@ -11,10 +11,10 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8080:8080"
+      - "9092:9092"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cpsc471
-      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/verichain
+      SPRING_DATASOURCE_USERNAME: alenthomas
       SPRING_DATASOURCE_PASSWORD: password
     depends_on:
       - db
@@ -24,6 +24,6 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_BASE_URL=http://localhost:8080
+      - VITE_API_BASE_URL=http://backend:9092
     depends_on:
       - backend

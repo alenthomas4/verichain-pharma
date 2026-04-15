@@ -21,7 +21,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:9092',
+      '/api': {
+        target: process.env.VITE_API_BASE_URL || 'http://localhost:9092',
+        changeOrigin: true,
+      },
     },
   },
 })
