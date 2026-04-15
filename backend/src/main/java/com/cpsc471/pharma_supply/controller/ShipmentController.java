@@ -16,6 +16,7 @@ import java.util.List;
 public class ShipmentController {
 
     @Autowired
+
     private ShipmentService service;
 
     @GetMapping("/shipments")
@@ -47,7 +48,14 @@ public class ShipmentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(shipment);
     }
 
-
+    @DeleteMapping("/shipments/{id}")
+    public ResponseEntity<Void> deleteShipment(@PathVariable("id") Long id) {
+        boolean deleted = service.deleteShipment(id);
+        if (deleted) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
+    }
 
 
 
