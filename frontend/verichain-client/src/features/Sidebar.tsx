@@ -1,89 +1,181 @@
-import NavItem from '../components/NavItem'
+import { useNavigate, useLocation } from 'react-router-dom'
+import {
+  Home,
+  Package,
+  Truck,
+  FlaskConical,
+  AlertTriangle,
+  ClipboardList,
+  Building2,
+  Users,
+  ShieldAlert,
+  ShoppingCart,
+  Settings,
+  ChevronRight,
+} from 'lucide-react'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuBadge,
+  SidebarSeparator,
+} from '@/components/ui/sidebar'
 
-interface SidebarEntry {
-    title: string
-    icon: string
-    isActive?: boolean
-    badgeCount?: number
-    badgeVariant?: 'warning' | 'danger' | 'muted'
+interface NavEntry {
+  title: string
+  icon: React.ElementType
+  path: string
+  badgeCount?: number
+  badgeVariant?: 'warning' | 'danger'
 }
 
-interface SidebarSection {
-    label: string
-    items: SidebarEntry[]
+interface NavSection {
+  label: string
+  items: NavEntry[]
 }
 
-const sections: SidebarSection[] = [
-    {
-        label: 'Core',
-        items: [
-            { title: 'Dashboard', icon: 'd', isActive: true },
-            { title: 'Shipments', icon: 'd', badgeCount: 4, badgeVariant: 'warning' },
-            { title: 'Inventory', icon: 'd', badgeCount: 2, badgeVariant: 'danger' },
-        ],
-    },
-    {
-        label: 'Compliance',
-        items: [
-            { title: 'Drug Registry', icon: 'd' },
-            { title: 'Discrepancies', icon: 'd', badgeCount: 1, badgeVariant: 'danger' },
-            { title: 'Audit Log', icon: 'd' },
-        ],
-    },
-    {
-        label: 'Admin',
-        items: [
-            { title: 'Facilities', icon: 'd' },
-            { title: 'Users & Roles', icon: 'd' },
-        ],
-    },
+const sections: NavSection[] = [
+  {
+    label: 'Core',
+    items: [
+      { title: 'Dashboard',  icon: Home,          path: '/' },
+      { title: 'Shipments',  icon: Truck,          path: '/shipments',  badgeCount: 4, badgeVariant: 'warning' },
+      { title: 'Inventory',  icon: Package,        path: '/inventory',  badgeCount: 2, badgeVariant: 'danger' },
+    ],
+  },
+  {
+    label: 'Compliance',
+    items: [
+      { title: 'Drug Registry',    icon: FlaskConical,  path: '/drug-registry' },
+      { title: 'Discrepancies',    icon: AlertTriangle, path: '/discrepancies', badgeCount: 1, badgeVariant: 'danger' },
+      { title: 'Audit Log',        icon: ClipboardList, path: '/audit-log' },
+    ],
+  },
+  {
+    label: 'Admin',
+    items: [
+      { title: 'Facilities',   icon: Building2, path: '/facilities' },
+      { title: 'Users & Roles', icon: Users,    path: '/users' },
+    ],
+  },
 ]
 
-export default function Sidebar() {
-    return (
-        <aside className="flex h-screen w-[360px] flex-col border-r border-slate-200 bg-white">
-            <div className="flex items-center gap-4 border-b border-slate-200 px-7 py-7">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6" aria-hidden="true">
-                        <path d="M12 3l7 4v10l-7 4-7-4V7l7-4z" />
-                        <path d="M8 12h8" />
-                        <path d="M12 8v8" />
-                    </svg>
-                </div>
+const badgeCls: Record<NonNullable<NavEntry['badgeVariant']>, string> = {
+  warning: 'bg-amber-100 text-amber-600',
+  danger:  'bg-rose-100  text-rose-500',
+}
 
-                <div>
-                    <p className="text-[40px] font-bold leading-none text-slate-800">Verichain</p>
-                    <p className="mt-1 text-[15px] text-slate-500">Supply Chain OS</p>
-                </div>
-            </div>
+export default function AppSidebar() {
+  const navigate  = useNavigate()
+  const { pathname } = useLocation()
 
-            <div className="flex-1 space-y-8 overflow-y-auto px-5 py-6">
-                {sections.map((section) => (
-                    <section key={section.label}>
-                        <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                            {section.label}
-                        </p>
-                        <div className="space-y-1.5">
-                            {section.items.map((item) => (
-                                <NavItem key={item.title} {...item} />
-                            ))}
-                        </div>
-                    </section>
-                ))}
-            </div>
+  return (
+    <Sidebar collapsible="icon">
+      {/* Logo / brand */}
+      <SidebarHeader className="border-b border-sidebar-border px-3 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+              <path d="M12 3l7 4v10l-7 4-7-4V7l7-4z" />
+              <path d="M8 12h8" />
+              <path d="M12 8v8" />
+            </svg>
+          </div>
+          <div className="group-data-[collapsible=icon]:hidden">
+            <p className="text-[14px] font-bold leading-none text-sidebar-foreground">
+              <span>Veri</span><span className="text-blue-600">chain</span>
+            </p>
+            <p className="mt-0.5 text-[11px] text-sidebar-foreground/50">Supply Chain OS</p>
+          </div>
+        </div>
+      </SidebarHeader>
 
-            <div className="flex items-center gap-3 border-t border-slate-200 px-7 py-6">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-lg font-semibold text-white">
-                    AT
-                </div>
+      <SidebarContent className="py-2">
+        {sections.map((section, idx) => (
+          <div key={section.label}>
+            {idx > 0 && <SidebarSeparator />}
+            <SidebarGroup>
+              <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
+              <SidebarMenu>
+                {section.items.map(item => {
+                  const Icon = item.icon
+                  const isActive = pathname === item.path
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        tooltip={item.title}
+                        onClick={() => navigate(item.path)}
+                        className="cursor-pointer"
+                      >
+                        <Icon />
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                      {item.badgeCount !== undefined && item.badgeCount > 0 && (
+                        <SidebarMenuBadge
+                          className={item.badgeVariant ? badgeCls[item.badgeVariant] : ''}
+                        >
+                          {item.badgeCount}
+                        </SidebarMenuBadge>
+                      )}
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          </div>
+        ))}
 
-                <div>
-                    <p className="text-[17px] font-semibold leading-tight text-slate-800">Alen Thomas</p>
-                    <p className="text-[15px] text-slate-500">Warehouse Manager</p>
-                </div>
+        {/* Quick actions group */}
+        <SidebarSeparator />
+        <SidebarGroup>
+          <SidebarGroupLabel>Pharmacist Actions</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Record Sale" onClick={() => alert('Record Sale')} className="cursor-pointer">
+                <ShoppingCart />
+                <span>Record Sale</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Flag Auditor" onClick={() => alert('Flag Auditor')} className="cursor-pointer text-rose-500 hover:text-rose-600">
+                <ShieldAlert />
+                <span>Flag Auditor</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
 
-                <span className="ml-auto h-3.5 w-3.5 rounded-full bg-emerald-400 ring-2 ring-emerald-100" aria-hidden="true" />
-            </div>
-        </aside>
-    )
+      {/* User footer */}
+      <SidebarFooter className="border-t border-sidebar-border">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Account Settings" onClick={() => navigate('/settings')} className="h-auto cursor-pointer py-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
+                AT
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-[12px] font-semibold leading-tight text-sidebar-foreground">Alen Thomas</span>
+                <span className="truncate text-[11px] text-sidebar-foreground/50">Sr. Pharmacist</span>
+              </div>
+              <ChevronRight className="ml-auto h-3.5 w-3.5 text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden" />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Settings" onClick={() => navigate('/settings')} className="cursor-pointer">
+              <Settings />
+              <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  )
 }

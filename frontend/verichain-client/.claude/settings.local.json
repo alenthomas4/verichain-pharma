@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(cp -r /Users/alenthomas/Desktop/cpsc471-project-frontenddev/cpsc-471-project/frontend/verichain-client/@/components/ui /Users/alenthomas/Desktop/cpsc471-project-frontenddev/cpsc-471-project/frontend/verichain-client/src/components/)",
+      "Bash(cp /Users/alenthomas/Desktop/cpsc471-project-frontenddev/cpsc-471-project/frontend/verichain-client/@/hooks/use-mobile.ts /Users/alenthomas/Desktop/cpsc471-project-frontenddev/cpsc-471-project/frontend/verichain-client/src/hooks/)",
+      "Bash(rm -rf /Users/alenthomas/Desktop/cpsc471-project-frontenddev/cpsc-471-project/frontend/verichain-client/@)",
+      "Bash(npx tsc:*)",
+      "Bash(npx shadcn@latest:*)"
+    ]
+  }
+}

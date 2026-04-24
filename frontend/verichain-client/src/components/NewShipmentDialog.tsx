@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { PlusCircle, Loader2, X } from 'lucide-react'
 import { Dialog, DialogPortal, DialogOverlay, DialogClose } from '@/components/ui/dialog'
-import * as DialogPrimitive from 'radix-ui'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   Form,
   FormControl,
@@ -15,9 +15,9 @@ import {
 } from '@/components/ui/form'
 import type { useShipments } from '../hooks/useShipments'
 
-// ── Schema ────────────────────────────────────────────────────────────────────
+// Schema
 
-const STATUSES = ['PENDING', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] as const
+const STATUSES = ['PENDING', 'IN_TRANSIT', 'DELIVERED', 'DELAYED', 'CANCELLED'] as const
 
 const schema = z.object({
   senderFacilityId:   z.coerce.number().int().min(1, 'Must be a positive integer'),
@@ -42,12 +42,12 @@ interface Props {
   addShipment: ReturnType<typeof useShipments>['addShipment']
 }
 
-// ── Shared input class ────────────────────────────────────────────────────────
+// Shared input class
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
 
-// ── Component ─────────────────────────────────────────────────────────────────
+// Component
 
 export default function NewShipmentDialog({ open, onOpenChange, addShipment }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -90,14 +90,14 @@ export default function NewShipmentDialog({ open, onOpenChange, addShipment }: P
       <DialogPortal>
         <DialogOverlay />
         {/* Custom content panel — fully styled to match app */}
-        <DialogPrimitive.Dialog.Content
+        <DialogPrimitive.Content
           className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white shadow-xl outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
             <div>
-              <h2 className="text-[15px] font-bold text-slate-800">New Shipment</h2>
-              <p className="mt-0.5 text-[12px] text-slate-500">Create a shipment between two facilities</p>
+              <DialogPrimitive.Title className="text-[15px] font-bold text-slate-800">New Shipment</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="mt-0.5 text-[12px] text-slate-500">Create a shipment between two facilities</DialogPrimitive.Description>
             </div>
             <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
               <X className="h-4 w-4" />
@@ -163,6 +163,7 @@ export default function NewShipmentDialog({ open, onOpenChange, addShipment }: P
                           <option value="PENDING">Pending</option>
                           <option value="IN_TRANSIT">In Transit</option>
                           <option value="DELIVERED">Delivered</option>
+                          <option value="DELAYED">Delayed</option>
                           <option value="CANCELLED">Cancelled</option>
                         </select>
                       </FormControl>
@@ -219,7 +220,7 @@ export default function NewShipmentDialog({ open, onOpenChange, addShipment }: P
               </div>
             </form>
           </Form>
-        </DialogPrimitive.Dialog.Content>
+        </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
   )

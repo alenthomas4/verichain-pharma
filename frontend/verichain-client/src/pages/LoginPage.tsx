@@ -12,8 +12,13 @@ const roles: { id: Role; label: string }[] = [
 
 function LeftPanel() {
     return (
-        <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden bg-[#2f5ce8] text-white"
-            style={{ background: 'linear-gradient(135deg, #2f5ce8 0%, #2248cc 40%, #1a3bbd 100%)' }}>
+        <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden text-white"
+            style={{
+                backgroundColor: '#2d6fd3',
+                backgroundImage: 'linear-gradient(160deg, #224db6 0%, #2f79df 62%, #3f90ea 100%)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+            }}>
           
             <div className="pointer-events-none absolute inset-0">
                 <div className="absolute -top-40 -left-40 h-[480px] w-[480px] rounded-full border border-white/10" />
@@ -72,11 +77,11 @@ function LeftPanel() {
     )
 }
 
-// ─── Shared input styles ──────────────────────────────────────────────────────
+// Shared input styles
 const inputCls =
     'w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
 
-// ─── Role Selector ────────────────────────────────────────────────────────────
+// Role Selector
 function RoleSelector({
     value,
     onChange,
@@ -105,7 +110,7 @@ function RoleSelector({
     )
 }
 
-// ─── Login form ───────────────────────────────────────────────────────────────
+// Login form
 function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
     const navigate = useNavigate()
     const [role, setRole] = useState<Role>('pharmacist')
@@ -232,7 +237,7 @@ function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
     )
 }
 
-// ─── Request-access form ──────────────────────────────────────────────────────
+// Request-access form
 function RequestAccessForm({ onBack }: { onBack: () => void }) {
     const [role, setRole] = useState<Role>('pharmacist')
     const [submitted, setSubmitted] = useState(false)
@@ -357,7 +362,7 @@ function RequestAccessForm({ onBack }: { onBack: () => void }) {
     )
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 export default function LoginPage() {
     const [view, setView] = useState<View>('login')
 
@@ -377,7 +382,7 @@ export default function LoginPage() {
     )
 }
 
-// ─── Micro icon components ────────────────────────────────────────────────────
+// Micro icon components
 function MailIcon() {
     return (
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
