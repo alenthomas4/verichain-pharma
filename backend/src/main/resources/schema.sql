@@ -169,7 +169,8 @@ CREATE TABLE grants (
 CREATE TABLE user_account (
     userid SERIAL NOT NULL,
     roleid INT NOT NULL,
-    facilityid INT NOT NULL,
+    facilityid INT,
+    username VARCHAR(255) NOT NULL UNIQUE,
     fullname VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     passwordhash VARCHAR(255) NOT NULL,
