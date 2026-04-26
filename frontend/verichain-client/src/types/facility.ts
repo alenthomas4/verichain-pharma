@@ -1,4 +1,10 @@
-export type FacilityType = 'pharmacy' | 'warehouse' | 'manufacturing_site'
+export type FacilityType =
+  | 'pharmacy'
+  | 'warehouse'
+  | 'manufacturing_site'
+  | 'Pharmacy'
+  | 'Warehouse'
+  | 'Manufacturing'
 
 export interface Facility {
   facilityId?: number

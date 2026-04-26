@@ -10,6 +10,7 @@ const pageTitles: Record<string, string> = {
   '/audit-log':     'Audit Log',
   '/facilities':    'Facilities',
   '/users':         'Users & Roles',
+  '/profile':       'Profile',
   '/settings':      'Settings',
 }
 

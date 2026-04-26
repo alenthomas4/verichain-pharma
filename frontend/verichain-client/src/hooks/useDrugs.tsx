@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { Drug } from '../types/drug'
+import { authHeaders } from '../lib/auth'
 
 export function useDrugs() {
   const [drugs, setDrugs] = useState<Drug[]>([])
@@ -14,7 +15,7 @@ export function useDrugs() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/drugs')
+      const res = await fetch('/api/drugs', { headers: authHeaders() })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       const data: unknown = await res.json()
       setDrugs(Array.isArray(data) ? data : [])
@@ -29,7 +30,7 @@ export function useDrugs() {
     try {
       const res = await fetch('/api/drugs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(drug),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -45,7 +46,7 @@ export function useDrugs() {
     try {
       const res = await fetch(`/api/drugs/${drugId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ ...drug, drugId }),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -59,7 +60,10 @@ export function useDrugs() {
 
   const deleteDrug = async (drugId: number): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch(`/api/drugs/${drugId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/drugs/${drugId}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       setDrugs(prev => prev.filter(d => d.drugId !== drugId))
       return { ok: true }

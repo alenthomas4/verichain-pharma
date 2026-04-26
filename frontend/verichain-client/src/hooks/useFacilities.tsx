@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { Facility } from '../types/facility'
+import { authHeaders } from '../lib/auth'
 
 export function useFacilities() {
   const [facilities, setFacilities] = useState<Facility[]>([])
@@ -14,7 +15,7 @@ export function useFacilities() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/facilities')
+      const res = await fetch('/api/facilities', { headers: authHeaders() })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       const data: unknown = await res.json()
       setFacilities(Array.isArray(data) ? data : [])
@@ -29,7 +30,7 @@ export function useFacilities() {
     try {
       const res = await fetch('/api/facilities', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(facility),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -45,7 +46,7 @@ export function useFacilities() {
     try {
       const res = await fetch(`/api/facilities/${facilityId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ ...facility, facilityId }),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -59,7 +60,10 @@ export function useFacilities() {
 
   const deleteFacility = async (facilityId: number): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch(`/api/facilities/${facilityId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/facilities/${facilityId}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       setFacilities(prev => prev.filter(f => f.facilityId !== facilityId))
       return { ok: true }

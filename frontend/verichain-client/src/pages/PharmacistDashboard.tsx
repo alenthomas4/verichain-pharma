@@ -1,268 +1,288 @@
-import {
-  Package,
-  AlertTriangle,
-  CalendarClock,
-  Truck,
-  ShieldAlert,
-  ShoppingCart,
-  ArrowRight,
-  Clock,
-  XCircle,
-} from 'lucide-react'
-import { useShipments } from '../hooks/useShipments'
-import type { ShipmentStatus } from '../types/shipment'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { RefreshCw, Truck, Boxes, AlertTriangle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { authHeaders } from '@/lib/auth'
+import { acceptShipment as acceptShipmentRequest } from '@/lib/shipmentAcceptance'
+import { useFacility } from '../hooks/useFacility'
+import ShipmentAcceptanceDialog from '../components/ShipmentAcceptanceDialog'
+import type { Shipment } from '../types/shipment'
+import type { InventoryRecord } from '../types/inventoryRecord'
 
-// ─ Summary card ────────────────────────────────────────────────────────────
-interface SummaryCardProps {
-  title: string
-  value: string | number
-  subtitle?: string
-  icon: React.ReactNode
-  variant?: 'default' | 'warning' | 'danger'
+type MeResponse = {
+  userId: number
+  username: string
+  fullName: string
+  email: string
+  roles: string[]
+  facilityId: number | null
+  accountStatus: string
 }
 
-function SummaryCard({ title, value, subtitle, icon, variant = 'default' }: SummaryCardProps) {
-  const iconBg = {
-    default: 'bg-blue-50 text-blue-600',
-    warning: 'bg-amber-50 text-amber-600',
-    danger:  'bg-rose-50  text-rose-500',
-  }[variant]
+type DashboardErrorType = 'forbidden' | 'other' | null
 
-  return (
-    <div className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
-        {icon}
-      </div>
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">{title}</p>
-        <p className="mt-0.5 text-2xl font-bold text-slate-800">{value}</p>
-        {subtitle && <p className="mt-0.5 text-[12px] text-slate-500">{subtitle}</p>}
-      </div>
-    </div>
-  )
+function normalizeRole(role: string): string {
+  return role.replace(/^ROLE_/, '')
 }
 
-// ─ Status badge ─────────────────────────────────────────────────────────────
-const STATUS_CONFIG: Record<ShipmentStatus, { label: string; cls: string }> = {
-  PENDING:    { label: 'Pending',    cls: 'bg-amber-50  text-amber-700'   },
-  IN_TRANSIT: { label: 'In Transit', cls: 'bg-blue-50   text-blue-700'   },
-  DELIVERED:  { label: 'Delivered',  cls: 'bg-emerald-50 text-emerald-700' },
-  CANCELLED:  { label: 'Cancelled',  cls: 'bg-rose-50   text-rose-700'   },
-}
-
-function StatusBadge({ status }: { status: ShipmentStatus }) {
-  const { label, cls } = STATUS_CONFIG[status] ?? { label: status, cls: 'bg-slate-100 text-slate-600' }
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cls}`}>
-      {label}
-    </span>
-  )
-}
-
-// ─ Helpers ──────────────────────────────────────────────────────────────────
-function formatDate(ts: string | null) {
+function formatDate(ts: string | null): string {
   if (!ts) return '—'
-  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date(ts).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
-function shipmentId(id: number) {
-  return `#SH-${String(id).padStart(5, '0')}`
+function profileRole(profile: MeResponse | null): string {
+  if (!profile) return 'PHARMACIST'
+  const normalized = profile.roles.map(normalizeRole)
+  if (normalized.includes('PHARMACIST')) return 'PHARMACIST'
+  return normalized[0] ?? 'PHARMACIST'
 }
 
-// ─ Quick action ─────────────────────────────────────────────────────────────
-interface QuickActionProps {
-  label: string
-  description: string
-  icon: React.ReactNode
-  variant?: 'primary' | 'warning' | 'default'
-  onClick?: () => void
-}
-
-function QuickAction({ label, description, icon, variant = 'default', onClick }: QuickActionProps) {
-  const styles = {
-    primary: 'border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700',
-    warning: 'border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600',
-    default: 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700',
-  }[variant]
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${styles}`}
-    >
-      <span className="shrink-0">{icon}</span>
-      <div className="flex-1">
-        <p className="text-[13px] font-semibold">{label}</p>
-        <p className="text-[11px] opacity-70">{description}</p>
-      </div>
-      <ArrowRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-60" />
-    </button>
-  )
-}
-
-// ─ Mock transactions (no API yet) ───────────────────────────────────────────
-const recentTransactions = [
-  { id: 'TXN-8821', drug: 'Amoxicillin 500mg', qty: 30, patient: 'P-1042', time: '10:24 AM', amount: '$12.50' },
-  { id: 'TXN-8820', drug: 'Metformin 850mg',   qty: 60, patient: 'P-0987', time: '9:51 AM',  amount: '$8.00'  },
-  { id: 'TXN-8819', drug: 'Lisinopril 10mg',   qty: 30, patient: 'P-1105', time: '9:12 AM',  amount: '$5.75'  },
-  { id: 'TXN-8818', drug: 'Atorvastatin 20mg', qty: 90, patient: 'P-0033', time: '8:45 AM',  amount: '$22.00' },
-]
-
-// ─ Page ─────────────────────────────────────────────────────────────────────
 export default function PharmacistDashboard() {
-  const { shipments, loading, error } = useShipments()
+  const navigate = useNavigate()
+  const [profile, setProfile] = useState<MeResponse | null>(null)
+  const [shipments, setShipments] = useState<Shipment[]>([])
+  const [inventory, setInventory] = useState<InventoryRecord[]>([])
+  const [acceptingShipment, setAcceptingShipment] = useState<Shipment | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [errorType, setErrorType] = useState<DashboardErrorType>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const { facility, loading: loadingFacility } = useFacility(profile?.facilityId)
 
-  const pending = shipments.filter(s => s.shipmentStatus !== 'DELIVERED' && s.shipmentStatus !== 'CANCELLED')
+  const loadDashboard = useCallback(async () => {
+    setLoading(true)
+    setErrorType(null)
+    setErrorMessage(null)
+
+    try {
+      const [meRes, shipmentsRes, inventoryRes] = await Promise.all([
+        fetch('/api/auth/me', { headers: authHeaders() }),
+        fetch('/api/shipments', { headers: authHeaders() }),
+        fetch('/api/inventory', { headers: authHeaders() }),
+      ])
+
+      const responses = [meRes, shipmentsRes, inventoryRes]
+      if (responses.some((res) => res.status === 401)) {
+        navigate('/login', { replace: true })
+        return
+      }
+
+      if (responses.some((res) => res.status === 403)) {
+        setErrorType('forbidden')
+        return
+      }
+
+      if (!meRes.ok || !shipmentsRes.ok || !inventoryRes.ok) {
+        throw new Error('Failed to load dashboard data.')
+      }
+
+      const meData = await meRes.json() as MeResponse
+      const shipmentsData = await shipmentsRes.json() as unknown
+      const inventoryData = await inventoryRes.json() as unknown
+
+      setProfile(meData)
+      setShipments(Array.isArray(shipmentsData) ? shipmentsData as Shipment[] : [])
+      setInventory(Array.isArray(inventoryData) ? inventoryData as InventoryRecord[] : [])
+    } catch (err) {
+      setErrorType('other')
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to load dashboard data.')
+    } finally {
+      setLoading(false)
+    }
+  }, [navigate])
+
+  useEffect(() => {
+    loadDashboard()
+  }, [loadDashboard])
 
   return (
     <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-[16px] font-bold text-slate-800">Pharmacist Dashboard</h2>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <SummaryCard
-          title="Total Drugs in Stock"
-          value="1,284"
-          subtitle="across 6 categories"
-          icon={<Package className="h-5 w-5" />}
-        />
-        <SummaryCard
-          title="Low Stock Alerts"
-          value={8}
-          subtitle="below minimum threshold"
-          icon={<AlertTriangle className="h-5 w-5" />}
-          variant="warning"
-        />
-        <SummaryCard
-          title="Batches Expiring Soon"
-          value={3}
-          subtitle="within 30 days"
-          icon={<CalendarClock className="h-5 w-5" />}
-          variant="danger"
-        />
-      </div>
+        {loading && !profile ? (
+          <div className="mt-4 space-y-2">
+            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+        ) : (
+          <div className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-3">
+            <p><span className="font-semibold text-slate-500">Full name:</span> {profile?.fullName ?? '—'}</p>
+            <p><span className="font-semibold text-slate-500">Role:</span> {profileRole(profile)}</p>
+            <p>
+              <span className="font-semibold text-slate-500">Facility:</span>{' '}
+              {profile?.facilityId == null
+                ? '—'
+                : loadingFacility
+                  ? 'Loading facility...'
+                  : facility
+                    ? `${facility.name} (${facility.type})${facility.address ? ` • ${facility.address}` : ''}`
+                    : `Facility ${profile.facilityId}`}
+            </p>
+          </div>
+        )}
 
-      {/* Incoming shipments — live from API */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-[14px] font-bold text-slate-800">Incoming Shipments</h2>
-          {!loading && !error && (
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600">
-              {pending.length} active
-            </span>
-          )}
+        {!loading && profile?.facilityId == null && (
+          <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+            <AlertTriangle className="h-4 w-4" />
+            No facility assigned.
+          </div>
+        )}
+      </section>
+
+      {errorType === 'forbidden' && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          You do not have access to this facility data.
+        </div>
+      )}
+
+      {errorType === 'other' && errorMessage && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {errorMessage}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <Truck className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">Incoming Shipments</p>
+            {loading ? <Skeleton className="mt-2 h-7 w-14" /> : <p className="mt-0.5 text-2xl font-bold text-slate-800">{shipments.length}</p>}
+          </div>
         </div>
 
-        {/* Column headers */}
-        <div className="grid grid-cols-[130px_1fr_110px_100px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
-          {['Shipment ID', 'From → To', 'Status', 'Date'].map(h => (
+        <div className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <Boxes className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">Inventory Records</p>
+            {loading ? <Skeleton className="mt-2 h-7 w-14" /> : <p className="mt-0.5 text-2xl font-bold text-slate-800">{inventory.length}</p>}
+          </div>
+        </div>
+      </div>
+
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3 className="text-[14px] font-bold text-slate-800">Incoming Shipments</h3>
+        </div>
+
+        <div className="grid grid-cols-[120px_1fr_120px_120px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
+          {['shipmentId', 'From', 'Status', 'Ship Date'].map((h) => (
             <span key={h} className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{h}</span>
           ))}
         </div>
 
-        {/* Error */}
-        {error && (
-          <div className="flex items-center gap-2 px-5 py-6 text-sm text-rose-500">
-            <XCircle className="h-4 w-4 shrink-0" />
-            {error}
-          </div>
-        )}
-
-        {/* Skeletons */}
-        {loading && !error && Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="grid grid-cols-[130px_1fr_110px_100px] gap-4 border-b border-slate-100 px-5 py-4 last:border-0">
-            <Skeleton className="h-4 w-24 rounded" />
-            <Skeleton className="h-4 w-40 rounded" />
-            <Skeleton className="h-5 w-20 rounded-full" />
-            <Skeleton className="h-4 w-16 rounded" />
-          </div>
-        ))}
-
-        {/* Rows */}
-        {!loading && !error && shipments.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-slate-400">No shipments found.</p>
-        )}
-
-        {!loading && !error && shipments.map(s => {
-          const from = s.senderName   ?? `Facility ${s.senderFacilityId}`
-          const to   = s.receiverName ?? `Facility ${s.receiverFacilityId}`
-          return (
+        {loading ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="grid grid-cols-[120px_1fr_120px_120px] gap-4 border-b border-slate-100 px-5 py-3 last:border-0">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-44" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))
+        ) : shipments.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-slate-400">No incoming shipments.</p>
+        ) : (
+          shipments.slice(0, 5).map((s) => (
             <div
               key={s.shipmentId}
-              className="grid grid-cols-[130px_1fr_110px_100px] items-center gap-4 border-b border-slate-100 px-5 py-3 last:border-0 hover:bg-slate-50 transition-colors"
+              className="grid w-full grid-cols-[120px_1fr_120px_120px_110px] gap-4 border-b border-slate-100 px-5 py-3 text-left last:border-0 hover:bg-slate-50"
             >
-              <span className="font-mono text-[12px] font-semibold text-blue-600">
-                {shipmentId(s.shipmentId)}
-              </span>
-              <span className="min-w-0 truncate text-[13px] text-slate-700">
-                <span className="font-medium">{from}</span>
-                <span className="mx-1.5 text-slate-300">→</span>
-                <span className="text-slate-500">{to}</span>
-              </span>
-              <StatusBadge status={s.shipmentStatus} />
-              <span className="text-[12px] text-slate-400">{formatDate(s.shipTimestamp)}</span>
+              <button
+                type="button"
+                onClick={() => navigate('/shipments', { state: { selectedShipmentId: s.shipmentId } })}
+                className="text-left"
+              >
+                <span className="text-[13px] font-semibold text-blue-600">{s.shipmentId}</span>
+              </button>
+              <span className="text-[13px] text-slate-700">{s.senderName ?? `Facility ${s.senderFacilityId}`}</span>
+              <span className="text-[12px] text-slate-600">{s.shipmentStatus}</span>
+              <span className="text-[12px] text-slate-500">{formatDate(s.shipTimestamp)}</span>
+              {s.shipmentStatus === 'IN_TRANSIT' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-[11px] border-emerald-200 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50"
+                  onClick={() => setAcceptingShipment(s)}
+                >
+                  Accept
+                </Button>
+              ) : (
+                <span className="text-[11px] text-slate-400">—</span>
+              )}
             </div>
-          )
-        })}
-      </div>
+          ))
+        )}
+      </section>
 
-      {/* Recent transactions (mock — no transactions API yet) */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-[14px] font-bold text-slate-800">Recent Sales / Transactions</h2>
-          <span className="text-[12px] text-slate-400">Today</span>
+      <ShipmentAcceptanceDialog
+        open={acceptingShipment != null}
+        onOpenChange={(open) => {
+          if (!open) setAcceptingShipment(null)
+        }}
+        shipment={acceptingShipment}
+        onAccept={async ({ shipmentId, actualByLine }) => {
+          const result = await acceptShipmentRequest({ shipmentId, actualByLine })
+          if (!result.ok) {
+            return { ok: false, error: result.error }
+          }
+
+          await loadDashboard()
+          setAcceptingShipment(null)
+          return { ok: true }
+        }}
+      />
+
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3 className="text-[14px] font-bold text-slate-800">Inventory</h3>
         </div>
 
-        <div className="grid grid-cols-[100px_1fr_80px_100px_80px_80px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
-          {['Txn ID', 'Drug', 'Qty', 'Patient', 'Time', 'Amount'].map(h => (
+        <div className="grid grid-cols-[100px_1fr_120px_1fr] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
+          {['drugId', 'batchNo', 'actualQty', 'storageLocation'].map((h) => (
             <span key={h} className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{h}</span>
           ))}
         </div>
 
-        {recentTransactions.map(t => (
-          <div
-            key={t.id}
-            className="grid grid-cols-[100px_1fr_80px_100px_80px_80px] gap-4 border-b border-slate-100 px-5 py-3 last:border-0 hover:bg-slate-50 transition-colors"
-          >
-            <span className="font-mono text-[12px] font-semibold text-slate-700">{t.id}</span>
-            <span className="text-[13px] text-slate-700">{t.drug}</span>
-            <span className="text-[13px] text-slate-500">{t.qty}</span>
-            <span className="text-[12px] text-slate-400">{t.patient}</span>
-            <span className="inline-flex items-center gap-1 text-[12px] text-slate-400">
-              <Clock className="h-3 w-3" />
-              {t.time}
-            </span>
-            <span className="text-[13px] font-semibold text-emerald-700">{t.amount}</span>
-          </div>
-        ))}
-      </div>
+        {loading ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="grid grid-cols-[100px_1fr_120px_1fr] gap-4 border-b border-slate-100 px-5 py-3 last:border-0">
+              <Skeleton className="h-4 w-12" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          ))
+        ) : inventory.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-slate-400">No inventory records.</p>
+        ) : (
+          inventory.slice(0, 5).map((row) => (
+            <div key={`${row.drugId}-${row.batchNo}-${row.storageLocation}`} className="grid grid-cols-[100px_1fr_120px_1fr] gap-4 border-b border-slate-100 px-5 py-3 last:border-0">
+              <span className="text-[13px] text-slate-700">{row.drugId}</span>
+              <span className="text-[13px] text-slate-700">{row.batchNo}</span>
+              <span className="text-[13px] text-slate-700">{row.actualQty}</span>
+              <span className="text-[13px] text-slate-700">{row.storageLocation}</span>
+            </div>
+          ))
+        )}
+      </section>
 
-      {/* Quick actions */}
-      <div>
-        <h2 className="mb-3 text-[14px] font-bold text-slate-800">Quick Actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <QuickAction
-            label="Receive Shipment"
-            description="Sign off and update inventory"
-            icon={<Truck className="h-5 w-5 text-blue-600" />}
-            variant="primary"
-            onClick={() => alert('Receive Shipment')}
-          />
-          <QuickAction
-            label="Flag Auditor"
-            description="Report a suspicious discrepancy"
-            icon={<ShieldAlert className="h-5 w-5 text-rose-500" />}
-            variant="warning"
-            onClick={() => alert('Flag Auditor')}
-          />
-          <QuickAction
-            label="Record Sale"
-            description="Deduct inventory and log payment"
-            icon={<ShoppingCart className="h-5 w-5 text-slate-600" />}
-            onClick={() => alert('Record Sale')}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" className="gap-1.5" onClick={loadDashboard}>
+          <RefreshCw className="h-4 w-4" />
+          Refresh
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/shipments')}>View all shipments</Button>
+        <Button variant="outline" onClick={() => navigate('/inventory')}>View all inventory</Button>
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { DrugBatch } from '../types/drugBatch'
+import { authHeaders } from '../lib/auth'
 
 export function useDrugBatches() {
   const [batches, setBatches] = useState<DrugBatch[]>([])
@@ -14,7 +15,7 @@ export function useDrugBatches() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/drug-batches')
+      const res = await fetch('/api/drug-batches', { headers: authHeaders() })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       const data: unknown = await res.json()
       setBatches(Array.isArray(data) ? data : [])
@@ -29,7 +30,7 @@ export function useDrugBatches() {
     try {
       const res = await fetch('/api/drug-batches', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(batch),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -45,7 +46,7 @@ export function useDrugBatches() {
     try {
       const res = await fetch(`/api/drug-batches/${encodeURIComponent(batchNo)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(batch),
       })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -59,7 +60,10 @@ export function useDrugBatches() {
 
   const deleteBatch = async (batchNo: string): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch(`/api/drug-batches/${encodeURIComponent(batchNo)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/drug-batches/${encodeURIComponent(batchNo)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
       if (!res.ok) throw new Error(`Server error ${res.status}`)
       setBatches(prev => prev.filter(b => b.batchNo !== batchNo))
       return { ok: true }

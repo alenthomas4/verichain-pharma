@@ -7,6 +7,7 @@ import {
   Search,
   PlusCircle,
   Pencil,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { useInventoryRecord } from '../hooks/useInventoryRecord'
@@ -66,7 +67,7 @@ function StatCard({ title, value, icon, variant = 'default', loading }: StatCard
 // Row skeleton
 function RowSkeleton() {
   return (
-    <div className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_48px] items-center gap-4 border-b border-slate-100 px-5 py-4">
+    <div className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_140px] items-center gap-4 border-b border-slate-100 px-5 py-4">
       <Skeleton className="h-4 w-32 rounded" />
       <Skeleton className="h-4 w-36 rounded" />
       <Skeleton className="h-4 w-24 rounded" />
@@ -109,7 +110,7 @@ const FILTER_TABS: { key: DiscrepancyFilter; label: string }[] = [
 
 // Page
 export default function InventoryPage() {
-  const { records, loading, error, addRecord, updateRecord, refetch } = useInventoryRecord()
+  const { records, loading, error, addRecord, updateRecord, deleteRecord, refetch } = useInventoryRecord()
   const { drugs } = useDrugs()
 
   const [search, setSearch]               = useState('')
@@ -117,6 +118,8 @@ export default function InventoryPage() {
   const [locationFilter, setLocationFilter] = useState<string>('ALL')
   const [formOpen, setFormOpen]           = useState(false)
   const [editTarget, setEditTarget]       = useState<InventoryRecord | undefined>()
+  const [deletingKey, setDeletingKey]     = useState<string | null>(null)
+  const [pendingDeleteKey, setPendingDeleteKey] = useState<string | null>(null)
 
   const drugMap = new Map(drugs.map(d => [d.drugId, d]))
   const locations = Array.from(new Set(records.map(r => r.storageLocation))).sort()
@@ -145,6 +148,14 @@ export default function InventoryPage() {
   function openCreate() {
     setEditTarget(undefined)
     setFormOpen(true)
+  }
+
+  async function handleDelete(record: InventoryRecord) {
+    const key = recordKey(record)
+    setDeletingKey(key)
+    await deleteRecord(record.storageLocation, record.drugId, record.batchNo)
+    setDeletingKey(null)
+    setPendingDeleteKey(null)
   }
 
   return (
@@ -226,7 +237,7 @@ export default function InventoryPage() {
         </div>
 
         {/* Column headers */}
-        <div className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_48px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
+        <div className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_140px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5">
           {['Location', 'Drug', 'Batch No', 'Actual', 'Expected', 'Discrepancy', 'Last Count', ''].map((h, i) => (
             <span key={i} className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{h}</span>
           ))}
@@ -255,7 +266,7 @@ export default function InventoryPage() {
           return (
             <div
               key={recordKey(r)}
-              className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_48px] items-center gap-4 border-b border-slate-100 px-5 py-4 last:border-0 hover:bg-slate-50 transition-colors"
+              className="grid grid-cols-[1fr_1fr_130px_70px_80px_110px_90px_140px] items-center gap-4 border-b border-slate-100 px-5 py-4 last:border-0 hover:bg-slate-50 transition-colors"
             >
               <span className="text-[13px] font-medium text-slate-800 truncate">
                 {r.storageLocation}
@@ -281,15 +292,46 @@ export default function InventoryPage() {
 
               <span className="text-[12px] text-slate-400">{formatDate(r.lastCountTimestamp)}</span>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-slate-400 hover:text-blue-600"
-                onClick={() => openEdit(r)}
-                aria-label={`Edit ${r.batchNo}`}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
+              {pendingDeleteKey === recordKey(r) ? (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(r)}
+                    disabled={deletingKey === recordKey(r)}
+                    className="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteKey(null)}
+                    className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-slate-400 hover:text-blue-600"
+                    onClick={() => openEdit(r)}
+                    aria-label={`Edit ${r.batchNo}`}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-slate-400 hover:text-rose-500"
+                    onClick={() => setPendingDeleteKey(recordKey(r))}
+                    aria-label={`Delete ${r.batchNo}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
             </div>
           )
         })}

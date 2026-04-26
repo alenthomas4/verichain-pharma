@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/form'
 import type { Facility, FacilityType } from '../types/facility'
 import type { useFacilities } from '../hooks/useFacilities'
+import { useCompanies } from '../hooks/useCompanies'
 
 // Schema
 const FACILITY_TYPES = ['pharmacy', 'warehouse', 'manufacturing_site'] as const
@@ -49,6 +50,7 @@ const inputCls =
 export default function FacilityFormDialog({ open, onOpenChange, facility, addFacility, updateFacility }: Props) {
   const isEdit = facility !== undefined
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const { companies } = useCompanies()
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
@@ -165,23 +167,28 @@ export default function FacilityFormDialog({ open, onOpenChange, facility, addFa
                   )}
                 />
 
-                {/* Company ID */}
+                {/* Company */}
                 <FormField
                   control={form.control}
                   name="pCompanyId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">
-                        Company ID <span className="text-rose-400">*</span>
+                        Company <span className="text-rose-400">*</span>
                       </FormLabel>
                       <FormControl>
-                        <input
-                          type="number"
-                          min={1}
-                          placeholder="e.g. 1"
+                        <select
                           className={inputCls}
-                          {...field}
-                        />
+                          value={field.value ?? ''}
+                          onChange={e => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                        >
+                          <option value="">Select a company…</option>
+                          {companies.map(c => (
+                            <option key={c.companyId} value={c.companyId}>{c.companyName}</option>
+                          ))}
+                        </select>
                       </FormControl>
                       <FormMessage className="text-[12px] text-rose-500" />
                     </FormItem>

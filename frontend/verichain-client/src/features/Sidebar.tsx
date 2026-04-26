@@ -7,11 +7,14 @@ import {
   AlertTriangle,
   ClipboardList,
   Building2,
+  Building,
   Users,
   ShieldAlert,
   ShoppingCart,
   Settings,
+  LogOut,
   ChevronRight,
+  SearchCheck,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -26,6 +29,7 @@ import {
   SidebarMenuBadge,
   SidebarSeparator,
 } from '@/components/ui/sidebar'
+import { getStoredAuth } from '@/lib/auth'
 
 interface NavEntry {
   title: string
@@ -33,6 +37,7 @@ interface NavEntry {
   path: string
   badgeCount?: number
   badgeVariant?: 'warning' | 'danger'
+  allowedRoles?: string[]
 }
 
 interface NavSection {
@@ -44,24 +49,67 @@ const sections: NavSection[] = [
   {
     label: 'Core',
     items: [
-      { title: 'Dashboard',  icon: Home,          path: '/' },
-      { title: 'Shipments',  icon: Truck,          path: '/shipments',  badgeCount: 4, badgeVariant: 'warning' },
-      { title: 'Inventory',  icon: Package,        path: '/inventory',  badgeCount: 2, badgeVariant: 'danger' },
+      { title: 'Dashboard', icon: Home, path: '/' },
+      {
+        title: 'Shipments',
+        icon: Truck,
+        path: '/shipments',
+        badgeCount: 4,
+        badgeVariant: 'warning',
+        allowedRoles: ['PHARMACIST', 'WAREHOUSE_MGR', 'MANUFACTURER', 'ADMIN', 'AUDITOR'],
+      },
+      {
+        title: 'Inventory',
+        icon: Package,
+        path: '/inventory',
+        badgeCount: 2,
+        badgeVariant: 'danger',
+        allowedRoles: ['PHARMACIST', 'WAREHOUSE_MGR', 'MANUFACTURER', 'ADMIN'],
+      },
     ],
   },
   {
     label: 'Compliance',
     items: [
-      { title: 'Drug Registry',    icon: FlaskConical,  path: '/drug-registry' },
-      { title: 'Discrepancies',    icon: AlertTriangle, path: '/discrepancies', badgeCount: 1, badgeVariant: 'danger' },
-      { title: 'Audit Log',        icon: ClipboardList, path: '/audit-log' },
+      {
+        title: 'Drug Registry',
+        icon: FlaskConical,
+        path: '/drug-registry',
+        allowedRoles: ['PHARMACIST', 'MANUFACTURER', 'ADMIN', 'AUDITOR'],
+      },
+      {
+        title: 'Discrepancies',
+        icon: AlertTriangle,
+        path: '/discrepancies',
+        badgeCount: 1,
+        badgeVariant: 'danger',
+        allowedRoles: ['PHARMACIST', 'MANUFACTURER', 'ADMIN', 'AUDITOR'],
+      },
+      {
+        title: 'Audit Log',
+        icon: ClipboardList,
+        path: '/audit-log',
+        allowedRoles: ['ADMIN', 'AUDITOR'],
+      },
+    ],
+  },
+  {
+    label: 'Auditor',
+    items: [
+      {
+        title: 'Investigations',
+        icon: SearchCheck,
+        path: '/investigations',
+        allowedRoles: ['AUDITOR', 'ADMIN'],
+      },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { title: 'Facilities',   icon: Building2, path: '/facilities' },
-      { title: 'Users & Roles', icon: Users,    path: '/users' },
+      { title: 'Facilities', icon: Building2, path: '/facilities', allowedRoles: ['ADMIN'] },
+      { title: 'Companies', icon: Building, path: '/companies', allowedRoles: ['ADMIN'] },
+      { title: 'Users & Roles', icon: Users, path: '/users', allowedRoles: ['ADMIN'] },
     ],
   },
 ]
@@ -74,6 +122,33 @@ const badgeCls: Record<NonNullable<NavEntry['badgeVariant']>, string> = {
 export default function AppSidebar() {
   const navigate  = useNavigate()
   const { pathname } = useLocation()
+  const auth = getStoredAuth()
+
+  const rawRole = auth?.role || auth?.user?.roles?.[0] || null
+  const currentRole = rawRole?.toUpperCase() ?? null
+  const displayName = auth?.user?.fullName || auth?.user?.username || 'User'
+  const roleText = currentRole || 'Account'
+  const isPharmacist = roleText === 'PHARMACIST'
+
+  function isAllowed(allowedRoles?: string[]): boolean {
+    if (!allowedRoles || allowedRoles.length === 0) return true
+    if (!currentRole) return false
+    return allowedRoles.includes(currentRole)
+  }
+
+  const visibleSections = sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => isAllowed(item.allowedRoles)),
+    }))
+    .filter((section) => section.items.length > 0)
+
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'U'
 
   return (
     <Sidebar collapsible="icon">
@@ -97,7 +172,7 @@ export default function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="py-2">
-        {sections.map((section, idx) => (
+        {visibleSections.map((section, idx) => (
           <div key={section.label}>
             {idx > 0 && <SidebarSeparator />}
             <SidebarGroup>
@@ -132,38 +207,42 @@ export default function AppSidebar() {
           </div>
         ))}
 
-        {/* Quick actions group */}
-        <SidebarSeparator />
-        <SidebarGroup>
-          <SidebarGroupLabel>Pharmacist Actions</SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Record Sale" onClick={() => alert('Record Sale')} className="cursor-pointer">
-                <ShoppingCart />
-                <span>Record Sale</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Flag Auditor" onClick={() => alert('Flag Auditor')} className="cursor-pointer text-rose-500 hover:text-rose-600">
-                <ShieldAlert />
-                <span>Flag Auditor</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
+        {isPharmacist && (
+          <>
+            {/* Quick actions group */}
+            <SidebarSeparator />
+            <SidebarGroup>
+              <SidebarGroupLabel>Pharmacist Actions</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Record Sale" isActive={pathname === '/record-sale'} onClick={() => navigate('/record-sale')} className="cursor-pointer">
+                    <ShoppingCart />
+                    <span>Record Sale</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Flag Auditor" onClick={() => alert('Flag Auditor')} className="cursor-pointer text-rose-500 hover:text-rose-600">
+                    <ShieldAlert />
+                    <span>Flag Auditor</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
 
       {/* User footer */}
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Account Settings" onClick={() => navigate('/settings')} className="h-auto cursor-pointer py-2">
+            <SidebarMenuButton tooltip="Profile" onClick={() => navigate('/profile')} className="h-auto cursor-pointer py-2">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
-                AT
+                {initials}
               </div>
               <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-                <span className="truncate text-[12px] font-semibold leading-tight text-sidebar-foreground">Alen Thomas</span>
-                <span className="truncate text-[11px] text-sidebar-foreground/50">Sr. Pharmacist</span>
+                <span className="truncate text-[12px] font-semibold leading-tight text-sidebar-foreground">{displayName}</span>
+                <span className="truncate text-[11px] text-sidebar-foreground/50">{roleText}</span>
               </div>
               <ChevronRight className="ml-auto h-3.5 w-3.5 text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
@@ -172,6 +251,12 @@ export default function AppSidebar() {
             <SidebarMenuButton tooltip="Settings" onClick={() => navigate('/settings')} className="cursor-pointer">
               <Settings />
               <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Log out" onClick={() => navigate('/logout')} className="cursor-pointer text-rose-500 hover:text-rose-600">
+              <LogOut />
+              <span>Log out</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

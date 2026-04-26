@@ -1,13 +1,30 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-type Role = 'pharmacist' | 'auditor' | 'warehouse'
+type Role = 'ADMIN' | 'PHARMACIST' | 'MANUFACTURER' | 'AUDITOR'
 type View = 'login' | 'request-access'
 
+type LoginResponse = {
+    accessToken: string
+    tokenType: string
+    expiresIn: number
+}
+
+type MeResponse = {
+    userId: number
+    username: string
+    fullName: string
+    email: string
+    roles: Role[]
+    facilityId: number | null
+    accountStatus: string
+}
+
 const roles: { id: Role; label: string }[] = [
-    { id: 'pharmacist', label: 'Pharmacist' },
-    { id: 'auditor', label: 'Auditor' },
-    { id: 'warehouse', label: 'Warehouse' },
+    { id: 'PHARMACIST', label: 'Pharmacist' },
+    { id: 'AUDITOR', label: 'Auditor' },
+    { id: 'MANUFACTURER', label: 'Manufacturer' },
+    { id: 'ADMIN', label: 'Admin' },
 ]
 
 function LeftPanel() {
@@ -90,7 +107,7 @@ function RoleSelector({
     onChange: (_role: Role) => void
 }) {
     return (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
             {roles.map((r) => (
                 <button
                     key={r.id}
@@ -113,15 +130,83 @@ function RoleSelector({
 // Login form
 function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
     const navigate = useNavigate()
-    const [role, setRole] = useState<Role>('pharmacist')
+    const [role, setRole] = useState<Role>('PHARMACIST')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [rememberMe, setRememberMe] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
+    const [submitError, setSubmitError] = useState<string | null>(null)
 
-    function handleSubmit(e: React.FormEvent) {
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
-        sessionStorage.setItem('vc_auth', JSON.stringify({ email, role }))
+        setSubmitError(null)
+        setSubmitting(true)
+        const identifier = email.trim()
+
+        try {
+            const loginRes = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: identifier,
+                    password,
+                }),
+            })
+
+            if (!loginRes.ok) {
+                let message = `Login failed (${loginRes.status})`
+                try {
+                    const body = await loginRes.json() as { message?: string }
+                    if (body?.message) message = body.message
+                } catch {
+                    // Keep fallback message when error body is not JSON.
+                }
+                throw new Error(message)
+            }
+
+            const login = await loginRes.json() as LoginResponse
+
+            const meRes = await fetch('/api/auth/me', {
+                headers: { Authorization: `${login.tokenType} ${login.accessToken}` },
+            })
+
+            if (!meRes.ok) {
+                let message = `Failed to load account profile (${meRes.status})`
+                try {
+                    const body = await meRes.json() as { message?: string }
+                    if (body?.message) message = body.message
+                } catch {
+                    // Keep fallback message when error body is not JSON.
+                }
+                throw new Error(message)
+            }
+
+            const me = await meRes.json() as MeResponse
+
+            if (!me.roles.map((r: string) => r.toUpperCase()).includes(role)) {
+                const assigned = me.roles.length > 0 ? me.roles.join(', ') : 'NONE'
+                throw new Error(`This account is not a ${role}. Assigned roles: ${assigned}.`)
+            }
+
+            const storage = rememberMe ? localStorage : sessionStorage
+            const otherStorage = rememberMe ? sessionStorage : localStorage
+            otherStorage.removeItem('vc_auth')
+            storage.setItem('vc_auth', JSON.stringify({
+                accessToken: login.accessToken,
+                tokenType: login.tokenType,
+                expiresIn: login.expiresIn,
+                user: me,
+                role,
+            }))
+
+        } catch (err) {
+            setSubmitError(err instanceof Error ? err.message : 'Login failed')
+            return
+        } finally {
+            setSubmitting(false)
+        }
+
         navigate('/')
     }
 
@@ -142,18 +227,18 @@ function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
                 {/* Email */}
                 <div>
                     <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
-                        Email address
+                        Username or email
                     </label>
                     <div className="relative">
                         <MailIcon />
                         <input
                             id="email"
-                            type="email"
+                            type="text"
                             required
-                            autoComplete="email"
+                            autoComplete="username"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="you@ahs.ca"
+                            placeholder="alice or you@ahs.ca"
                             className={`${inputCls} pl-9 pr-4`}
                         />
                     </div>
@@ -206,10 +291,17 @@ function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
                 {/* Submit */}
                 <button
                     type="submit"
+                    disabled={submitting}
                     className="w-full rounded-xl bg-blue-500 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 active:bg-blue-700"
                 >
-                    Sign in to Verichain
+                    {submitting ? 'Signing in...' : 'Sign in to Verichain'}
                 </button>
+
+                {submitError && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
+                        {submitError}
+                    </p>
+                )}
 
                 <Divider />
 
@@ -239,7 +331,7 @@ function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
 
 // Request-access form
 function RequestAccessForm({ onBack }: { onBack: () => void }) {
-    const [role, setRole] = useState<Role>('pharmacist')
+    const [role, setRole] = useState<Role>('PHARMACIST')
     const [submitted, setSubmitted] = useState(false)
 
     if (submitted) {
