@@ -39,7 +39,7 @@ public class DiscrepancyReportRepository {
 
     public void save(DiscrepancyReport r) {
         String sql = """
-                INSERT INTO discrepancy_report (facility_id, drug_id, batch_no, shipment_id, discrepancy_type, severity_level, status)
+                INSERT INTO discrepancy_report (facility_id, drug_id, batchno, shipment_id, discrepancy_type, severity_level, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
         template.update(sql, r.getFacilityId(), r.getDrugId(), r.getBatchNo(), r.getShipmentId(),
@@ -61,7 +61,7 @@ public class DiscrepancyReportRepository {
         r.setReportId(rs.getLong("report_id"));
         r.setFacilityId(rs.getLong("facility_id"));
         r.setDrugId(rs.getLong("drug_id"));
-        r.setBatchNo(rs.getString("batch_no"));
+        r.setBatchNo(rs.getString("batchno"));
         long shipmentId = rs.getLong("shipment_id");
         if (!rs.wasNull()) r.setShipmentId(shipmentId);
         r.setDiscrepancyType(rs.getString("discrepancy_type"));

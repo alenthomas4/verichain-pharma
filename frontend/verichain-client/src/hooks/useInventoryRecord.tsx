@@ -6,16 +6,29 @@ export function useInventoryRecord() {
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('vc_token');
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+  }
+
   useEffect(() => {
     fetchRecords()
   }, [])
 
-  const fetchRecords = async () => {
+const fetchRecords = async () => {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/inventory')
+      const res = await fetch('/api/inventory', {
+        headers: getAuthHeaders()
+      })
+      
+      if (res.status === 401) throw new Error("Session expired. Please log in again.");
       if (!res.ok) throw new Error(`Server error ${res.status}`)
+      
       const data: unknown = await res.json()
       setRecords(Array.isArray(data) ? data : [])
     } catch (err) {

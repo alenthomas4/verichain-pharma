@@ -54,10 +54,21 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         List<SimpleGrantedAuthority> authorities =
                 List.of(new SimpleGrantedAuthority("ROLE_" + roleName));
 
+        /*
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getUsername())
                 .password(user.getPasswordHash())
                 .authorities(authorities)
                 .build();
+                */
+        return new UserPrincipal(
+        user.getUserId(),
+        user.getUsername(),
+        user.getPasswordHash(), // Hand the hash to Spring here
+        user.getFacilityId(),
+        authorities
+    );       
+
+
     }
 }

@@ -119,11 +119,37 @@ function LoginForm({ onRequestAccess }: { onRequestAccess: () => void }) {
     const [showPassword, setShowPassword] = useState(false)
     const [rememberMe, setRememberMe] = useState(false)
 
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault()
-        sessionStorage.setItem('vc_auth', JSON.stringify({ email, role }))
-        navigate('/')
+    async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+
+    try {
+        const response = await fetch('http://localhost:9092/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            // The backend expects "usernameOrEmail", so we map "email" to it
+            body: JSON.stringify({
+                usernameOrEmail: email, 
+                password: password
+            }),
+        });
+
+        if (response.ok) {
+            const data = await response.json(); // This contains accessToken
+            
+    
+            localStorage.setItem('vc_token', data.accessToken);
+            sessionStorage.setItem('vc_auth', JSON.stringify({ email, role }));
+            
+            // Head to the dashboard
+            navigate('/');
+        } else {
+            alert('Invalid credentials. Please try again.');
+        }
+    } catch (error) {
+        console.error('Login error:', error);
+        alert('Server is down. Is your Docker container running on port 9092?');
     }
+}
 
     return (
         <div className="rounded-2xl border border-slate-100 bg-white p-8 shadow-sm">
