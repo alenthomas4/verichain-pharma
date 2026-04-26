@@ -84,7 +84,7 @@ public class SeedDataInitializer implements ApplicationRunner {
     private void insertIfAbsent(String username, String plainPassword,
                                  String fullName, String email,
                                  Long roleId, Long facilityId) {
-        if (userRepo.findByUsername(username).isPresent()) return;
+        if (userRepo.findByEmail(email).isPresent()) return;
 
         UserAccount u = new UserAccount();
         u.setUsername(username);

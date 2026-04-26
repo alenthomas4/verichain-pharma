@@ -1,4 +1,4 @@
-package com.cpsc471.pharma_supply.repository;
+ package com.cpsc471.pharma_supply.repository;
 
 import com.cpsc471.pharma_supply.model.AuditLog;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,19 +22,19 @@ public class AuditLogRepository {
     }
 
     public Optional<AuditLog> findById(Long id) {
-        String sql = "SELECT * FROM audit_log WHERE log_id = ?";
+        String sql = "SELECT * FROM audit_log WHERE logid = ?";
         List<AuditLog> results = template.query(sql, this::mapRow, id);
         return results.stream().findFirst();
     }
 
     public List<AuditLog> findByUserId(Long userId) {
-        String sql = "SELECT * FROM audit_log WHERE user_id = ? ORDER BY timestamp DESC";
+        String sql = "SELECT * FROM audit_log WHERE userid = ? ORDER BY timestamp DESC";
         return template.query(sql, this::mapRow, userId);
     }
 
     public void save(AuditLog log) {
         String sql = """
-                INSERT INTO audit_log (user_id, action_type, object_type, object_id)
+                INSERT INTO audit_log (userid, actiontype, objecttype, objectid)
                 VALUES (?, ?, ?, ?)
                 """;
         template.update(sql, log.getUserId(), log.getActionType(), log.getObjectType(), log.getObjectId());
@@ -42,14 +42,15 @@ public class AuditLogRepository {
 
     private AuditLog mapRow(ResultSet rs, int rowNum) throws SQLException {
         AuditLog log = new AuditLog();
-        log.setLogId(rs.getLong("log_id"));
-        log.setUserId(rs.getLong("user_id"));
+        log.setLogId(rs.getLong("logid"));
+        log.setUserId(rs.getLong("userid"));
         if (rs.getTimestamp("timestamp") != null) {
             log.setTimestamp(rs.getTimestamp("timestamp").toLocalDateTime());
         }
-        log.setActionType(rs.getString("action_type"));
-        log.setObjectType(rs.getString("object_type"));
-        log.setObjectId(rs.getString("object_id"));
+        log.setActionType(rs.getString("actiontype"));
+        log.setObjectType(rs.getString("objecttype"));
+        log.setObjectId(rs.getString("objectid"));
         return log;
     }
 }
+ 

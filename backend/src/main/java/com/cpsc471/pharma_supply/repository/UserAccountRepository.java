@@ -81,7 +81,7 @@ public class UserAccountRepository {
         // facilityid is nullable; rs.getLong returns 0 for NULL, wasNull() detects it
         long facilityIdVal = rs.getLong("facilityid");
         u.setFacilityId(rs.wasNull() ? null : facilityIdVal);
-        u.setUsername(rs.getString("username"));
+        u.setUsername(rs.getString("username")); // Not in the Schema as of right now
         u.setFullName(rs.getString("fullname"));
         u.setEmail(rs.getString("email"));
         u.setPasswordHash(rs.getString("passwordhash"));
