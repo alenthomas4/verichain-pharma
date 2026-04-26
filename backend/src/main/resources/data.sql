@@ -84,9 +84,9 @@ VALUES
 -- user_account
 INSERT INTO user_account (userid, roleid, facilityid, username, fullname, email, passwordhash, accountstatus)
 VALUES
-    (1, 1, 2, 'Alice', 'Alice Johnson', 'alicej@pharmacore.com', 'SEED_PLACEHOLDER', 'Active'),
-    (2, 2, 2, 'Bob','Bob Smith', 'bob.audit@pharmacore.com', 'SEED_PLACEHOLDER', 'Active'),
-    (3, 3, 1, 'Carol','Carol White', 'carol.wm@pharmacore.com', 'SEED_PLACEHOLDER', 'Active');
+    (1, 1, 2, 'alicej', 'Alice Johnson', 'alicej@pharmacore.com', 'SEED_PLACEHOLDER', 'Active'),
+    (2, 2, 2, 'bobsmith', 'Bob Smith', 'bob.audit@pharmacore.com', 'SEED_PLACEHOLDER', 'Active'),
+    (3, 3, 1, 'carolw', 'Carol White', 'carol.wm@pharmacore.com', 'SEED_PLACEHOLDER', 'Active');
 
 -- user subtype tables
 INSERT INTO pharmacist (userid)
