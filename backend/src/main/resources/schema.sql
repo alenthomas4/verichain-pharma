@@ -169,7 +169,8 @@ CREATE TABLE grants (
 CREATE TABLE user_account (
     userid SERIAL NOT NULL,
     roleid INT NOT NULL,
-    facilityid INT NOT NULL,
+    facilityid INT,
+    username VARCHAR(255) NOT NULL UNIQUE,
     fullname VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     passwordhash VARCHAR(255) NOT NULL,
@@ -320,5 +321,18 @@ CREATE TABLE produces (
     FOREIGN KEY (batchno, drugid) REFERENCES drug_batch(batchno, drugid)
         ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS refresh_token (
+    token_id SERIAL PRIMARY KEY,
+    userid BIGINT NOT NULL,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    token_family VARCHAR(255) NOT NULL,
+    expiry_date TIMESTAMP NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT fk_user_refresh FOREIGN KEY (userid) REFERENCES user_account(userid) ON DELETE CASCADE
+);
+
+-- Add an index for faster lookups during login/refresh
+CREATE INDEX IF NOT EXISTS idx_token_hash ON refresh_token(token_hash);
 
 -- End of schema
